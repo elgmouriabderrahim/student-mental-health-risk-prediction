@@ -1,12 +1,9 @@
-"""Custom scikit-learn transformers used by the prediction pipeline."""
-
 import numpy as np
 from sklearn.base import BaseEstimator, TransformerMixin
 
 
 class DropColumns(BaseEstimator, TransformerMixin):
     """Remove columns that must not be used as model features."""
-
     def __init__(self, columns):
         self.columns = columns
 
@@ -19,7 +16,6 @@ class DropColumns(BaseEstimator, TransformerMixin):
 
 class ScreenTimeConsistency(BaseEstimator, TransformerMixin):
     """Mark social-media use above total screen time as missing."""
-
     def fit(self, X, y=None):
         return self
 
@@ -32,7 +28,6 @@ class ScreenTimeConsistency(BaseEstimator, TransformerMixin):
 
 class IQRClipper(BaseEstimator, TransformerMixin):
     """Cap selected numeric columns with IQR bounds learned during fit."""
-
     def __init__(self, columns, multiplier=1.5):
         self.columns = columns
         self.multiplier = multiplier

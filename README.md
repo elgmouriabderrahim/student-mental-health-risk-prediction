@@ -117,7 +117,7 @@ The full fitted pipeline is saved as `models/mental_health_risk_pipeline.joblib`
 
 ### Étape 5 — Airflow and Streamlit
 
-- The Airflow DAG automates data preparation, preprocessing validation, training, and evaluation.
+- The Airflow DAG automates data preparation, model comparison, and evaluation by executing the notebooks with Papermill.
 - The Streamlit application shows model performance and makes predictions for new student records.
 
 ## Results
@@ -157,9 +157,9 @@ student-mental-health-risk-prediction/
 │   ├── 03_model_training_and_comparison.ipynb
 │   └── 04_optimization_and_evaluation.ipynb
 ├── src/
-│   ├── model_workflow.py                 # Reusable workflow functions
 │   └── transformers.py                   # Custom scikit-learn transformers
-├── requirements.txt
+├── requirements-airflow.txt
+├── requirements-streamlit.txt
 └── README.md
 ```
 
@@ -173,11 +173,11 @@ student-mental-health-risk-prediction/
 
 From the project root:
 
+Install the requirements for the component you want to run:
+
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+pip install -r requirements-streamlit.txt
+pip install -r requirements-airflow.txt
 ```
 
 On Windows PowerShell, activate the virtual environment with:
@@ -188,7 +188,7 @@ On Windows PowerShell, activate the virtual environment with:
 
 ### Airflow installation note
 
-For a reproducible Airflow installation, Apache Airflow recommends installing a pinned version with its matching constraints file. If `pip install -r requirements.txt` does not install Airflow correctly, follow the official [Airflow Quick Start](https://airflow.apache.org/docs/apache-airflow/stable/start.html) and use its constraints command for your Python version.
+For a reproducible Airflow installation, Apache Airflow recommends installing a pinned version with its matching constraints file. If `pip install -r requirements-airflow.txt` does not install Airflow correctly, follow the official [Airflow Quick Start](https://airflow.apache.org/docs/apache-airflow/stable/start.html) and use its constraints command for your Python version.
 
 ## Run the notebooks
 
@@ -207,29 +207,33 @@ The DAG is located at `dag/student_mental_health_pipeline.py` and is scheduled f
 
 ```mermaid
 flowchart LR
-    A[prepare_data] --> B[preprocess_data]
-    B --> C[train_model]
-    C --> D[evaluate_model]
+    A[prepare_data] --> B[train_model]
+    B --> C[evaluate_model]
 ```
 
 | Task | What it does |
 |---|---|
-| `prepare_data` | Reads raw data and creates the stratified 80/20 split. |
-| `preprocess_data` | Validates the incoming training and test data before transformations run in the model pipeline. |
-| `train_model` | Tunes Logistic Regression with 5-fold CV and saves the complete pipeline. |
-| `evaluate_model` | Evaluates the saved model on test data and saves metrics plus the confusion matrix. |
+| `prepare_data` | Runs notebook `02_data_preparation.ipynb`. |
+| `train_model` | Runs notebook `03_model_training_and_comparison.ipynb`. |
+| `evaluate_model` | Runs notebook `04_optimization_and_evaluation.ipynb`. |
 
-For local development, configure Airflow to use this repository's DAG folder, then start standalone Airflow:
+For local development, create and activate the project virtual environment, install the requirements, and start standalone Airflow:
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements-airflow.txt
+pip install -r requirements-streamlit.txt
+
 export AIRFLOW_HOME="$(pwd)/.airflow"
 export AIRFLOW__CORE__DAGS_FOLDER="$(pwd)/dag"
 airflow standalone
 ```
 
-Open `http://localhost:8080`, sign in with the generated admin credentials shown in the terminal, enable `student_mental_health_training`, and trigger it manually. The Airflow UI shows task status, retries, logs, and failures.
+Open `http://localhost:8080`, sign in with the generated admin credentials shown in the terminal, enable `student_mental_health_pipeline`, and trigger it manually. The Airflow UI shows `prepare_data`, `train_model`, and `evaluate_model` in sequence.
 
-The DAG retries a failed task once after five minutes. The task failure callback writes the exception to the Airflow task log.
+The DAG retries a failed task once after five minutes.
 
 ## Run Streamlit
 
@@ -238,6 +242,7 @@ Run the Airflow DAG once before launching Streamlit. It creates the metrics and 
 From the project root:
 
 ```bash
+source .venv/bin/activate
 streamlit run app/streamlit_app.py
 ```
 
@@ -268,7 +273,7 @@ Then open:
 | Airflow | `http://localhost:8080` | Trigger the DAG and monitor tasks, logs, retries, and failures. |
 | Streamlit | `http://localhost:8501` | View model results and test new predictions. |
 
-Airflow prints the generated `admin` password in the terminal when it starts for the first time. In the Airflow UI, enable and trigger `student_mental_health_training`. When the DAG finishes, refresh the Streamlit dashboard to see the latest metrics and confusion matrix.
+Airflow prints the generated `admin` password in the terminal when it starts for the first time. In the Airflow UI, enable and trigger `student_mental_health_pipeline`. When the DAG finishes, refresh the Streamlit dashboard to see the latest metrics and confusion matrix.
 
 To stop the services:
 

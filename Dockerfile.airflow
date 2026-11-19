@@ -8,6 +8,7 @@ WORKDIR /opt/airflow
 
 COPY --chown=airflow:root src/ /opt/airflow/src/
 COPY --chown=airflow:root dag/ /opt/airflow/dags/
+COPY --chown=airflow:root notebooks/ /opt/airflow/notebooks/
 COPY --chown=airflow:root data/raw/ /opt/airflow/data/raw/
 COPY --chown=airflow:root models/ /opt/airflow/models/
 

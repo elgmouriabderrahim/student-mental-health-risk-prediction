@@ -3,3 +3,4 @@ numpy
 pandas
 scikit-learn
 joblib
+apache-airflow-providers-papermill

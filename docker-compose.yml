@@ -1,4 +1,17 @@
 services:
+  airflow-init:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    user: "0:0"
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - "chown -R 50000:0 /opt/airflow/airflow-home /opt/airflow/models /opt/airflow/data/processed && chmod -R g=u /opt/airflow/airflow-home /opt/airflow/models /opt/airflow/data/processed"
+    volumes:
+      - airflow_state:/opt/airflow/airflow-home
+      - workflow_models:/opt/airflow/models
+      - workflow_processed:/opt/airflow/data/processed
+
   airflow:
     build:
       context: .
@@ -15,6 +28,9 @@ services:
       - airflow_state:/opt/airflow/airflow-home
       - workflow_models:/opt/airflow/models
       - workflow_processed:/opt/airflow/data/processed
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
 
   streamlit:
     build:
